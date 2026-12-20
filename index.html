@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yura's Fab Class</title>
+<meta name="claude:search" content="Fab Class 한 학기 수업(1주차~15주차)을 정리한 포트폴리오 페이지. 3D로 열리는 빈티지 여행 가방 속 상자를 눌러 주차별 배운 내용과 결과물 형태를 볼 수 있고, 아래에 주차별 목록이 있다. 레트로 캔디 가게 느낌의 남색·토마토색 디자인.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=DM+Serif+Display:ital@0;1&family=Gowun+Dodum&family=Yellowtail&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, playful, confident — a confectioner's window, not a syllabus
+   IDEA: an open vintage suitcase packed with retro-labelled bars and jars; one package per week (2W–15W), the lid lining is Week 1, the luggage tag is Week 16
+   PICTURE: a live 3D suitcase (three.js) whose lid opens on load; packages lift on hover and open a label card on click
+   COLOUR and TYPE: navy lining, tomato red, orange, mustard, blue, cream, cocoa leather; DM Serif Display + Yellowtail script + Black Han Sans, Gowun Dodum body
+   LAYOUT: slim title band, full-bleed suitcase stage, a shelf of 16 mini labels in week order, label-card drawer */
+:root{color-scheme:light dark;--bg:light-dark(#f2e6d0,#121633);--ink:light-dark(#1d2350,#f3e7d2);--soft:light-dark(#5a4d43,#c9bfae);--card:light-dark(#fbf4e6,#1b2049);--line:light-dark(#d9c7a6,#2c3366);--red:#d63a2f;--navy:#22306e;--orange:#ee7f2a;--mustard:#f2c230}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"DM Serif Display","Black Han Sans",serif;font-weight:400;line-height:1.05;text-wrap:balance;margin:0}
+.band{padding:clamp(28px,4vw,64px) max(5vw,16px)}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--orange);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 28px;padding:22px max(5vw,16px) 6px;max-width:1340px;margin:0 auto}
+.top h1{font-size:clamp(32px,4.4vw,52px)}
+.top h1 em{font-family:"Yellowtail",cursive;font-style:normal;color:var(--red);font-size:1.08em;margin-inline-end:.12em}
+.top p{margin:6px 0 0;color:var(--soft);max-width:60ch}
+.top a{color:var(--ink);font-family:"DM Serif Display",serif;font-size:17px;text-decoration:none;border-bottom:2px solid var(--orange);padding:6px 0;white-space:nowrap}
+</style>
+<header class="top">
+  <div>
+    <h1><em>Yura's</em> Fab Class</h1>
+    <p>Fab Class에서 그리고, 찍어 내고, 깎고, 움직이게 해 본 한 학기를 가방 하나에 담았어요. 뚜껑 안쪽은 1주차 기획, 상자 11개는 2주차부터 14주차까지, 손잡이 꼬리표는 15주차 최종 발표예요.</p>
+  </div>
+  <a href="#index-list">주차별 목록 ↓</a>
+</header>
+
+<style>
+.stage{position:relative;height:clamp(480px,82vh,840px);max-width:1440px;margin:0 auto}
+.stage canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+.hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);font-size:14px;color:var(--soft);background:color-mix(in srgb,var(--bg) 80%,transparent);padding:4px 14px;border-radius:99px;white-space:nowrap;pointer-events:none}
+.load{position:absolute;inset:0;display:grid;place-items:center;font-family:"DM Serif Display",serif;font-size:20px;color:var(--soft);pointer-events:none;transition:opacity .4s;text-align:center;padding:0 20px}
+.tip{position:fixed;z-index:5;pointer-events:none;background:var(--navy);color:#f3e7d2;font-size:14px;padding:6px 12px;border-radius:6px;opacity:0;transform:translate(14px,14px);transition:opacity .12s;white-space:nowrap;box-shadow:0 6px 18px #0004}
+.tip b{font-family:"DM Serif Display","Black Han Sans",serif;font-weight:400;font-size:16px;margin-inline-end:6px}
+</style>
+<section class="stage" id="stage" aria-label="가방 3D 보기">
+  <canvas id="cv"></canvas>
+  <div class="load" id="load">가방을 여는 중…</div>
+  <div class="hint" id="hint">상자·뚜껑·꼬리표를 눌러 보세요</div>
+</section>
+<div class="tip" id="tip"></div>
+
+<style>
+.shelf{max-width:1240px;margin:0 auto}
+.shelf h2{font-size:clamp(28px,3vw,38px)}
+.shelf>p{color:var(--soft);margin:8px 0 22px;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr));gap:16px}
+.pk{display:flex;flex-direction:column;text-align:start;border:0;padding:0;border-radius:10px;overflow:hidden;background:var(--card);box-shadow:0 1px 0 var(--line),0 10px 24px -14px #0006;transition:transform .2s}
+.pk:hover{transform:translateY(-4px) rotate(-.6deg)}
+.pk.off{opacity:.55;box-shadow:none;border:1.5px dashed var(--line);background:transparent}.pk.off:hover{transform:none}.pk.off .face{color:var(--soft)}.pk.off .face span{text-shadow:none;font-size:28px}
+.pk .face{position:relative;height:110px;display:grid;place-items:center;overflow:hidden;padding:0 14px}
+.pk .face span{position:relative;font-size:clamp(28px,3.2vw,40px);line-height:1;text-shadow:3px 3px 0 var(--acc);text-align:center}
+.pk .face::before{content:"";position:absolute;inset:8px;border:2px solid currentColor;border-radius:4px;opacity:.6}
+.pk .face i{position:absolute;top:13px;left:16px;font-style:normal;font-size:12px;opacity:.9}
+.pk .meta{padding:11px 14px 14px}
+.pk .meta small{display:block;color:var(--soft);font-size:13px}
+.pk .meta strong{font-family:"DM Serif Display","Black Han Sans",serif;font-weight:400;font-size:18px;line-height:1.25}
+.f-script{font-family:"Yellowtail",cursive}.f-serif{font-family:"DM Serif Display",serif}.f-kr{font-family:"Black Han Sans",sans-serif}
+</style>
+<section class="band shelf" id="index-list">
+  <h2>주차별 목록</h2>
+  <p>주차별로 배운 내용과 결과물의 형태를 정리했어요. 실제로 만든 결과물 사진과 설명 자리는 비워 두었어요.</p>
+  <div class="grid" id="grid"></div>
+</section>
+
+<style>
+.foot{max-width:1240px;margin:0 auto;padding:10px max(5vw,16px) 48px;display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between;color:var(--soft);font-size:14px;border-top:1px solid var(--line)}
+.foot b{font-family:"Yellowtail",cursive;font-weight:400;font-size:22px;color:var(--red)}
+</style>
+<footer class="foot"><span><b>Yura</b> · 2026</span><span>Fab Class · 1주차 — 15주차</span></footer>
+
+<style>
+.scrim{position:fixed;inset:0;background:#0b0f2a66;opacity:0;pointer-events:none;transition:opacity .25s;z-index:8}
+.panel{position:fixed;z-index:9;top:0;right:0;height:100%;width:min(440px,100%);background:var(--card);box-shadow:-20px 0 50px -20px #0007;transform:translateX(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;overflow:hidden}
+body.open .scrim{opacity:1;pointer-events:auto}body.open .panel{transform:none}
+.ph{position:relative;padding:26px 24px 22px;overflow:hidden;flex:none}
+.ph::before{content:"";position:absolute;inset:10px;border:2px solid currentColor;border-radius:6px;opacity:.55;pointer-events:none}
+.ph small{display:block;font-size:13px;opacity:.85}
+.ph .w{display:block;font-size:clamp(44px,9vw,62px);line-height:1.05;margin:6px 0 4px;text-shadow:4px 4px 0 var(--acc)}
+.ph h3{font-size:22px}
+.x{position:absolute;top:16px;right:16px;width:44px;height:44px;border-radius:50%;border:0;background:#0003;color:inherit;font-size:22px;line-height:1;z-index:1}
+.pb{padding:22px 24px 32px;overflow-y:auto}
+.pb p{margin:0 0 16px}
+.pb h4{margin:0 0 6px;font:400 15px/1.3 "Black Han Sans",sans-serif;color:var(--soft)}
+.pb dl{margin:0 0 18px;display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px 12px;font-size:15px}
+.pb dt{color:var(--soft)}.pb dd{margin:0}
+.slot{display:grid;place-items:center;aspect-ratio:4/3;border:2px dashed var(--line);border-radius:10px;color:var(--soft);font-size:14px;margin:0 0 12px;text-align:center;padding:12px;background:repeating-linear-gradient(45deg,transparent 0 12px,color-mix(in srgb,var(--line) 30%,transparent) 12px 13px)}
+.note{font-size:14px;color:var(--soft);border:1.5px dashed var(--line);border-radius:8px;padding:10px 12px}
+.nav{display:flex;gap:10px;margin-top:22px}
+.nav button{flex:1;min-height:44px;border-radius:8px;border:1.5px solid var(--line);background:transparent;font-size:15px}
+@media(max-width:600px){.panel{top:auto;bottom:0;height:84vh;width:100%;border-radius:16px 16px 0 0;transform:translateY(105%)}.stage{height:62vh}.hint{font-size:13px}}
+</style>
+<div class="scrim" id="scrim"></div>
+<aside class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="ptitle" aria-hidden="true">
+  <button class="x" id="close" aria-label="닫기">×</button>
+  <div class="ph" id="phead"></div>
+  <div class="pb" id="pbody"></div>
+</aside>
+
+<script>
+{
+const P={red:["#d63a2f","#f6e7cf","#22306e"],navy:["#22306e","#f6e7cf","#ee7f2a"],orange:["#ee7f2a","#2a1b14","#22306e"],mustard:["#f2c230","#22306e","#d63a2f"],blue:["#2f6fb6","#f6e7cf","#f2c230"],cream:["#f3e3c3","#d63a2f","#22306e"],cocoa:["#5a3322","#f3e3c3","#ee7f2a"]};
+/* week, word, font, kind, palette, pattern, topic, korean sub, x, z, size/r, rot, learn, output name, output description */
+const RAW=[
+ [2,"Rhino","script","bar","red","grid","Rhino 3D 설계","3D 설계",-3.9,-2.15,[2.2,1.95],.05,"단위와 좌표부터 맞춘 뒤 기본 도형을 만들고 옮기고, 복제하고, 돌려 봐요. 돌출과 Boolean으로 형태를 합치고 빼면서 원하는 모양에 가까워져요. 레이어와 치수로 파일을 정리하고, 재질과 조명을 입힌 렌더링으로 의도를 보여 주고, 출력할 수 있게 STL로 내보내요.","치수가 들어간 3D 모델","케이스, 홀더, 고정대처럼 실제로 쓸 부품. Rhino 원본(.3dm)과 출력용 STL을 함께 남겨요."],
+ [3,"3D Print","serif","bar","cream","layers","3D 프린팅과 슬라이싱","프린팅 · 슬라이싱",-1.3,-2.15,[2.2,1.95],-.04,"슬라이서에서 STL을 프린터가 읽는 G-code로 바꾸는 흐름을 익혀요. 레이어 높이, 벽 두께, 내부 채움, 서포트, 놓는 방향을 바꿔 가며 표면 품질과 강도, 출력 시간, 재료량이 어떻게 달라지는지 비교해요.","출력한 시제품","2주차에 설계한 부품을 PLA로 뽑아 보고, 끼워 맞춰 본 뒤 고쳐서 다시 뽑은 버전."],
+ [4,"Python","serif","bar","navy","nodes","Python으로 Rhino 설계 자동화","설계 자동화",1.3,-2.15,[2.2,1.95],.04,"rhinoscriptsyntax로 점에서 입체까지 코드로 그리고, 반복문과 조건문으로 이동·회전·크기·대칭 변형을 걸어요. 도형마다 클래스를 나눠 역할을 정리하고, UML 클래스·시퀀스 다이어그램으로 구조와 실행 순서를 그려 봐요. AI가 써 준 코드를 그대로 쓰지 않고 읽고 확인하는 연습도 해요.","값을 넣으면 형태가 생기는 코드","개수·간격·지름 같은 값을 바꾸면 모델이 새로 만들어지는 스크립트와 클래스·시퀀스 다이어그램."],
+ [6,"Laser","serif","jar","orange","","레이저 커팅과 각인","커팅 · 각인",3.85,-2.15,.9,-.4,"Rhino 도면을 mm 단위의 닫힌 곡선으로 다듬어 DXF로 넘겨요. 자르는 선과 새기는 선을 레이어로 나누고, 안쪽 모양을 먼저 자르고 바깥 윤곽을 나중에 자르도록 순서를 정해요. 속도와 출력을 맞추는 법, 선이 겹치거나 복잡하면 생기는 문제도 배워요.","판재 부품","아크릴 패널, 끼워 조립하는 케이스, 구멍이 줄지어 난 지지판, 글씨를 새긴 표지판 같은 것."],
+ [7,"CNC","serif","bar","blue","checks","CNC 가공과 경로 시뮬레이션","경로 · 시뮬레이션",-3.9,0,[2.2,1.95],-.05,"엔드밀은 둥근 공구라서 안쪽 모서리를 공구 반지름보다 날카롭게 깎을 수 없어요. 그래서 모서리에 도그본 같은 여유를 주는 이유를 배워요. 안쪽·바깥쪽·포켓 가공, 절삭 깊이, 재료 고정과 원점, 부품이 튀지 않게 남기는 탭을 정하고 CAM에서 시뮬레이션으로 미리 확인해요.","가공 도면과 시뮬레이션","서로 맞물리는 결합 부품, 받침대, 장치 베이스 도면과 공구 경로 미리보기."],
+ [9,"MCP","serif","bar","mustard","dots","MCP로 AI와 함께 모델링","AI 모델링",-1.3,0,[2.2,1.95],.04,"MCP로 Claude 같은 AI를 Rhino에 연결하고, 말로 설계 조건을 전해 모델을 만들어요. 단위, 치수, 좌표, 구멍 깊이, 재질을 빠짐없이 적을수록 결과가 정확해지고, 한 번에 다 시키기보다 단계마다 결과를 확인하는 편이 안전하다는 걸 배워요.","자연어로 만든 Rhino 모델","프롬프트 한 장과 그걸로 생성한 모델, 출력·가공에 쓸 수 있게 내보낸 파일."],
+ [10,"Milling","script","bar","cocoa","waves","CNC 실습","CNC 실습",1.3,0,[2.2,1.95],-.03,"7주차에 준비한 도면을 실제 목재에 깎아 봐요. 화면 속 공구 경로가 진짜 절삭으로 바뀌는 과정을 보고, 결합부가 제대로 맞는지, 나뭇결 방향에 따라 모서리가 거칠게 일어나는지 확인해 다듬어요.","가공한 결합 부품","깎아 낸 부품 두 개와 서로 끼운 상태를 찍은 사진, 다듬은 뒤의 모습."],
+ [11,"Arduino","serif","bar","red","rays","센서·제어기 기초와 Physical AI 프로젝트 구체화","센서 · 제어기",3.9,0,[2.2,1.95],.05,"센서의 아날로그 신호가 ADC를 거쳐 숫자로 읽히는 원리를 이해하고, Arduino로 센서를 읽어 LED나 소리로 반응하게 만들어요. 센서·제어기·컴퓨터·서버가 각각 무슨 일을 맡는지 나누고, 값이 흔들리지 않게 거르고 영점을 잡는 법도 다뤄요. 데이터부터 확보하고, 끝까지 연결된 첫 시제품을 빨리 만드는 게 목표예요.","작동하는 최소 시제품","입력을 받아 처리하고 결과를 보여 주는 작은 장치나 앱, 사용 시나리오와 샘플 데이터."],
+ [12,"Pi","serif","jar","navy","","Raspberry Pi 설정과 데이터 수집","Raspberry Pi",-2.6,2.2,.9,.3,"OS를 설치하고 SSH로 원격 접속해 Python을 돌려요. GPIO로 LED와 버튼을 다루고, CPU 온도 같은 값을 시간마다 CSV로 저장해 PC로 가져와 그래프로 그려요. 11주차에 Arduino로 만든 것을 Pi로 옮겨 보는 것도 이번 주 과제예요.","데이터 기록 시스템","Python 코드, 시간별 측정 CSV, 그래프. Arduino 프로젝트를 Raspberry Pi로 옮긴 버전."],
+ [13,"Robot I","serif","bar","orange","stripes","로봇팔 이론과 모델링","로봇팔 ①",0,2.15,[2.3,1.95],-.04,"로봇팔이 어떤 축과 관절로 움직이는지, 직선 이동과 손목 회전이 각각 무슨 역할인지 3D 모델로 뜯어봐요. 잡기·피하기·놓기 같은 자세와 이동 경로를 CAD에서 먼저 그려 보면 닿지 않는 위치나 충돌을 실제로 움직이기 전에 찾을 수 있어요.","로봇팔 모델과 동작 경로","관절 구조를 담은 3D 모델, 자세별 장면, 장애물을 피해 가는 경로."],
+ [14,"Robot II","serif","bar","blue","stitch","로봇팔 실습","로봇팔 ②",2.6,2.15,[2.3,1.95],.04,"실제 로봇팔을 직접 조작해 보고, 블록 코딩으로 프로그램을 짜요. 블록 하나가 Python 한 줄에 대응한다는 걸 보면서, 난수와 조건문으로 가위바위보 같은 간단한 규칙을 코드로 옮겨 봐요.","블록 코드와 Python 프로그램","블록 편집기 화면, 같은 내용의 Python 코드, 로봇팔을 움직여 본 기록."]
+];
+const BREAKS=[{week:5,title:"휴강"},{week:8,title:"중간고사"}];
+const ITEMS=RAW.map(([w,word,font,kind,pal,pattern,title,sub,x,z,sz,rot,learn,outN,outD])=>{const[bg,ink,acc]=P[pal];const ww=String(w).padStart(2,"0");
+  return{id:"w"+ww,week:w,kind,word,font,pattern,title,sub,pos:[x,z],rot,learn,outN,outD,tag:"WEEK "+ww,kicker:w+"주차",
+   ...(kind==="jar"?{r:sz,lid:bg,bg:"#f3e3c3",ink:"#22306e",acc:bg}:{size:sz,bg,ink,acc})}});
+const INTRO={id:"w01",week:1,kind:"lid",word:"Plan",font:"script",bg:"#22306e",ink:"#f6e7cf",acc:"#d63a2f",tag:"WEEK 01",kicker:"1주차 · 뚜껑 안쪽",title:"수업 소개와 프로젝트 기획",sub:"기획",
+  learn:"한 학기 동안 풀어 볼 문제를 하나 고르고, 그 문제를 푸는 데 어떤 제작 기술이 필요한지 이어 봐요. 생성형 AI를 작업 도구로 쓰는 법과, 만드는 과정을 그때그때 기록해 두는 습관이 왜 중요한지도 다뤄요.",outN:"프로젝트 기획 포스터",outD:"무엇을 왜 만드는지, 누가 쓰는지, 어떻게 작동하는지, 대략의 모양과 제작 일정을 한 장에 정리한 자료."};
+const FINAL={id:"w15",week:15,kind:"tag",word:"Final",font:"script",bg:"#d63a2f",ink:"#f6e7cf",acc:"#f2c230",tag:"WEEK 15",kicker:"15주차 · 손잡이 꼬리표",title:"최종 프로젝트 발표",sub:"최종 발표",
+  learn:"학기 동안 배운 설계, 출력, 가공, 프로그래밍, 센싱을 내 프로젝트 하나로 엮어요. 각 주차에서 무엇을 가져왔는지, 설계부터 제작, 측정, 확인까지 어떤 순서로 이어지는지 보여 주는 게 핵심이에요.",outN:"최종 프로젝트와 발표 자료",outD:"완성한 결과물, 어떤 주차의 기술을 어디에 썼는지 정리한 표, 발표 슬라이드."};
+const ALL=[INTRO,...ITEMS,FINAL];
+window.ITEMS=ITEMS;window.ALL=ALL;
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fc={script:"f-script",serif:"f-serif",kr:"f-kr"};
+const face=it=>it.kind==="jar"?[it.lid,"#f6e7cf"]:[it.bg,it.ink];
+const CARDS=[...ALL,...BREAKS.map(b=>({brk:true,...b}))].sort((a,b)=>a.week-b.week);
+$("#grid").innerHTML=CARDS.map(it=>{if(it.brk)return`<div class="pk off"><div class="face"><i>WEEK ${String(it.week).padStart(2,"0")}</i><span class="f-kr">${esc(it.title)}</span></div><div class="meta"><small>${it.week}주차</small><strong>${esc(it.title)}</strong></div></div>`;const[b,c]=face(it);return`<button class="pk" data-id="${it.id}" style="--acc:${it.acc}"><div class="face" style="background:${b};color:${c}"><i>${esc(it.tag)}</i><span class="${fc[it.font]}">${esc(it.word)}</span></div><div class="meta"><small>${esc(it.kicker)}${it.sub?" · "+esc(it.sub):""}</small><strong>${esc(it.title)}</strong></div></button>`}).join("");
+let lastFocus=null;
+function openItem(id){
+  const it=ALL.find(i=>i.id===id);if(!it)return;
+  const[b,c]=face(it),h=$("#phead");h.style.background=b;h.style.color=c;h.style.setProperty("--acc",it.acc);
+  h.innerHTML=`<small>${esc(it.kicker)}</small><span class="w ${fc[it.font]}">${esc(it.word)}</span><h3 id="ptitle">${esc(it.title)}</h3>`;
+  const i=ALL.indexOf(it),n=ALL.length,prev=ALL[(i+n-1)%n],next=ALL[(i+1)%n];
+  $("#pbody").innerHTML=`<h4>배울 수 있는 점</h4><p>${esc(it.learn)}</p><h4>만들 수 있는 결과물</h4><p><strong>${esc(it.outN)}</strong> — ${esc(it.outD)}</p><div class="slot">이번 주 결과물 사진 자리</div><p class="note">채울 자리: 실제로 만든 결과물과 과정, 배운 점 한두 줄.</p><div class="nav"><button data-go="${prev.id}">← ${esc(prev.kicker.split(" ·")[0])}</button><button data-go="${next.id}">${esc(next.kicker.split(" ·")[0])} →</button></div>`;
+  if(!document.body.classList.contains("open"))lastFocus=document.activeElement;
+  document.body.classList.add("open");$("#panel").setAttribute("aria-hidden","false");
+  if(location.hash!=="#"+id)location.hash=id;
+  window.dispatchEvent(new CustomEvent("case:active",{detail:id}));
+  $("#pbody").scrollTop=0;$("#close").focus({preventScroll:true});
+}
+function closeItem(){
+  if(!document.body.classList.contains("open"))return;
+  document.body.classList.remove("open");$("#panel").setAttribute("aria-hidden","true");
+  try{history.replaceState(null,"",location.pathname+location.search)}catch(e){location.hash=""}
+  window.dispatchEvent(new CustomEvent("case:active",{detail:null}));
+  if(lastFocus&&lastFocus.focus)lastFocus.focus({preventScroll:true});
+}
+window.openItem=openItem;
+$("#grid").addEventListener("click",e=>{const b=e.target.closest("[data-id]");if(b)openItem(b.dataset.id)});
+$("#pbody").addEventListener("click",e=>{const b=e.target.closest("[data-go]");if(b)openItem(b.dataset.go)});
+$("#close").addEventListener("click",closeItem);$("#scrim").addEventListener("click",closeItem);
+addEventListener("keydown",e=>{if(e.key==="Escape")closeItem();else if(document.body.classList.contains("open")&&(e.key==="ArrowRight"||e.key==="ArrowLeft")){const i=ALL.findIndex(x=>"#"+x.id===location.hash);if(i>=0)openItem(ALL[(i+(e.key==="ArrowRight"?1:ALL.length-1))%ALL.length].id)}});
+const route=()=>{const id=location.hash.slice(1);if(ALL.some(i=>i.id===id))openItem(id);else closeItem()};
+addEventListener("hashchange",route);route();
+setTimeout(()=>{if(!window.__caseReady){$("#load").textContent="3D 가방을 불러오지 못했어요. 아래 주차별 목록에서 볼 수 있어요.";$("#hint").style.display="none"}},9000);
+}
+</script>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}
+</script>
+<script type="module">
+import * as THREE from "three";
+{
+const ITEMS=window.ITEMS,ALL=window.ALL,stage=document.getElementById("stage"),cv=document.getElementById("cv"),tip=document.getElementById("tip");
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const FONT={script:'"Yellowtail",cursive',serif:'"DM Serif Display","Black Han Sans",serif',kr:'"Black Han Sans",sans-serif'};
+try{await Promise.race([Promise.all(['64px "Yellowtail"','64px "DM Serif Display"','64px "Black Han Sans"'].map(f=>document.fonts.load(f,"Yura가"))),new Promise(r=>setTimeout(r,3000))])}catch(e){}
+
+const R=new THREE.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.outputColorSpace=THREE.SRGBColorSpace;
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+const S=new THREE.Scene(),cam=new THREE.PerspectiveCamera(30,1,.1,200);
+S.add(new THREE.HemisphereLight(0xfff3e0,0x40304a,2.1));
+const sun=new THREE.DirectionalLight(0xfff0d8,2.4);sun.position.set(-6,15,9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);
+Object.assign(sun.shadow.camera,{left:-10,right:10,top:10,bottom:-10,near:1,far:45});sun.shadow.bias=-.0005;S.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(60,60),new THREE.ShadowMaterial({opacity:.2}));ground.rotation.x=-Math.PI/2;ground.position.y=-.16;ground.receiveShadow=true;S.add(ground);
+
+const M=(c,r=.7,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const tex=(w,h,draw)=>{const c=document.createElement("canvas");c.width=w;c.height=h;draw(c.getContext("2d"),w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=R.capabilities.getMaxAnisotropy();return t};
+const box=(w,h,d,m,x,y,z,p)=>{const g=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);g.position.set(x,y,z);g.castShadow=g.receiveShadow=true;p.add(g);return g};
+function fit(x,text,font,max,size){do{x.font=`${size}px ${font}`;size-=2}while(x.measureText(text).width>max&&size>10);return size}
+function word(x,it,cx,cy,max,size){const s=fit(x,it.word,FONT[it.font],max,size);x.textAlign="center";x.textBaseline="middle";const o=Math.max(3,s*.05);x.fillStyle=it.acc;x.fillText(it.word,cx+o,cy+o);x.fillStyle=it.ink;x.fillText(it.word,cx,cy)}
+function pattern(x,W,H,type,col){
+  x.save();x.globalAlpha=.17;x.fillStyle=col;x.strokeStyle=col;
+  if(type==="stripes"){x.lineWidth=W*.05;for(let i=-H;i<W+H;i+=W*.15){x.beginPath();x.moveTo(i,0);x.lineTo(i+H,H);x.stroke()}}
+  if(type==="dots"){const s=W*.11;let r=0;for(let y=s/2;y<H;y+=s,r++)for(let xx=(r%2)*s/2;xx<W+s;xx+=s){x.beginPath();x.arc(xx,y,s*.15,0,7);x.fill()}}
+  if(type==="waves"){x.lineWidth=W*.016;for(let y=0;y<H+30;y+=W*.08){x.beginPath();for(let xx=0;xx<=W;xx+=6)x.lineTo(xx,y+Math.sin(xx/W*Math.PI*4+y*.02)*W*.025);x.stroke()}}
+  if(type==="rays"){const cx=W/2,cy=H*1.08,L=H*2.4;for(let k=0;k<24;k++){const a=Math.PI+k*Math.PI/24;x.beginPath();x.moveTo(cx,cy);x.lineTo(cx+L*Math.cos(a),cy+L*Math.sin(a));x.lineTo(cx+L*Math.cos(a+Math.PI/48),cy+L*Math.sin(a+Math.PI/48));x.fill()}}
+  if(type==="grid"){x.lineWidth=Math.max(2,W*.008);for(let i=0;i<=W;i+=W*.1){x.beginPath();x.moveTo(i,0);x.bezierCurveTo(i+W*.1,H*.35,i-W*.1,H*.65,i,H);x.stroke()}for(let j=0;j<=H;j+=W*.1){x.beginPath();x.moveTo(0,j);x.lineTo(W,j);x.stroke()}}
+  if(type==="nodes"){x.globalAlpha=.24;x.lineWidth=W*.012;const pts=[...Array(9)].map((_,k)=>[W*(.12+.76*((k*37)%10)/9),H*(.14+.72*((k*53+3)%10)/9)]);x.beginPath();pts.forEach((p,k)=>k?x.lineTo(...p):x.moveTo(...p));x.stroke();for(const p of pts){x.beginPath();x.arc(p[0],p[1],W*.04,0,7);x.fill()}}
+  if(type==="layers"){x.lineWidth=H*.01;for(let y=H*.02;y<H;y+=H*.034){x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke()}}
+  if(type==="checks"){const s=W*.14;for(let i=0;i*s<H;i++)for(let j=0;j*s<W;j++)if((i+j)%2)x.fillRect(j*s,i*s,s,s)}
+  if(type==="stitch"){x.globalAlpha=.3;x.lineWidth=W*.014;x.setLineDash([W*.05,W*.035]);for(let y=W*.08;y<H;y+=W*.13){x.beginPath();x.moveTo(0,y);x.lineTo(W,y);x.stroke()}}
+  x.restore();
+}
+function labelTex(it,w,h){return tex(Math.round(w*200),Math.round(h*200),(x,W,H)=>{
+  x.fillStyle=it.bg;x.fillRect(0,0,W,H);pattern(x,W,H,it.pattern,it.ink);
+  x.strokeStyle=it.ink;x.lineWidth=W*.014;x.strokeRect(W*.05,H*.04,W*.9,H*.92);
+  x.fillStyle=it.ink;x.textAlign="center";x.textBaseline="middle";fit(x,it.tag,FONT.serif,W*.8,Math.round(W*.1));x.fillText(it.tag,W/2,H*.15);
+  word(x,it,W/2,H*.47,W*.8,Math.min(W*.34,H*.3));
+  x.fillStyle=it.acc;x.fillRect(W*.05,H*.76,W*.9,H*.15);
+  x.fillStyle=it.acc==="#f2c230"?"#22306e":"#f6e7cf";fit(x,it.sub,FONT.kr,W*.8,Math.round(H*.085));x.fillText(it.sub,W/2,H*.835);
+})}
+function makeBar(it){
+  const[w,h]=it.size,th=.22,side=M(it.bg,.55);
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,th,h),[side,side,new THREE.MeshStandardMaterial({map:labelTex(it,w,h),roughness:.5}),side,side,side]);
+  m.position.y=th/2;m.castShadow=m.receiveShadow=true;const g=new THREE.Group();g.add(m);return g;
+}
+function makeJar(it){
+  const g=new THREE.Group(),r=it.r,h=.95;
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(r*.95,r*.95,h,48),M("#3a2217",.22));body.position.y=h/2;body.castShadow=true;g.add(body);
+  const band=new THREE.Mesh(new THREE.CylinderGeometry(r*.97,r*.97,h*.62,64,1,true),new THREE.MeshStandardMaterial({roughness:.6,map:tex(1024,260,(x,W,H)=>{
+    x.fillStyle=it.bg;x.fillRect(0,0,W,H);x.fillStyle=it.acc;x.fillRect(0,12,W,14);x.fillRect(0,H-26,W,14);
+    x.fillStyle=it.ink;x.textAlign="center";x.textBaseline="middle";x.font=`30px ${FONT.serif}`;x.fillText(it.tag,W/2,60);
+    x.font=`44px ${FONT.kr}`;x.fillText(it.sub,W/2,H*.6);x.font=`40px ${FONT.script}`;x.fillStyle=it.acc;x.fillText("Yura",150,H/2);x.fillText("Yura",W-150,H/2);
+  })}));
+  band.position.y=h*.47;band.rotation.y=Math.PI;g.add(band);
+  const lm=M(it.lid,.45),top=new THREE.MeshStandardMaterial({roughness:.45,map:tex(512,512,(x,W)=>{
+    x.fillStyle=it.lid;x.fillRect(0,0,W,W);x.strokeStyle="#f6e7cf";x.lineWidth=10;x.beginPath();x.arc(W/2,W/2,W*.43,0,7);x.stroke();
+    x.lineWidth=3;x.beginPath();x.arc(W/2,W/2,W*.38,0,7);x.stroke();
+    x.fillStyle="#f6e7cf";x.textAlign="center";x.textBaseline="middle";x.font=`38px ${FONT.serif}`;x.fillText(it.tag,W/2,W*.27);
+    word(x,{...it,ink:"#f6e7cf",acc:it.lid==="#f2c230"||it.lid==="#ee7f2a"?"#22306e":"#2a1b14"},W/2,W*.55,W*.6,W*.26);
+  })});
+  const lid=new THREE.Mesh(new THREE.CylinderGeometry(r*1.02,r*1.02,.26,48),[lm,top,lm]);lid.position.y=h+.13;lid.rotation.y=Math.PI/2;lid.castShadow=true;g.add(lid);
+  return g;
+}
+
+/* suitcase */
+const OW=11,OD=7,t=.3,leather=M("#6b3a22",.62),lining=M("#26306a",.95),pipe=M("#e9d6b0",.8),brass=M("#c9a046",.35,.7);
+function shell(p,wallH,lin){
+  box(OW,.15,OD,leather,0,-.075,0,p);box(OW-2*t,.02,OD-2*t,lin,0,.01,0,p);
+  box(OW,wallH,t,leather,0,wallH/2,OD/2-t/2,p);box(OW,wallH,t,leather,0,wallH/2,-OD/2+t/2,p);
+  box(t,wallH,OD-2*t,leather,-OW/2+t/2,wallH/2,0,p);box(t,wallH,OD-2*t,leather,OW/2-t/2,wallH/2,0,p);
+  box(OW-2*t,wallH-.06,.02,lin,0,wallH/2,OD/2-t-.01,p);box(OW-2*t,wallH-.06,.02,lin,0,wallH/2,-OD/2+t+.01,p);
+  box(.02,wallH-.06,OD-2*t,lin,-OW/2+t+.01,wallH/2,0,p);box(.02,wallH-.06,OD-2*t,lin,OW/2-t-.01,wallH/2,0,p);
+  box(OW+.02,.05,.08,pipe,0,wallH,OD/2-t/2,p);box(OW+.02,.05,.08,pipe,0,wallH,-OD/2+t/2,p);
+  box(.08,.05,OD,pipe,-OW/2+t/2,wallH,0,p);box(.08,.05,OD,pipe,OW/2-t/2,wallH,0,p);
+  for(const sx of[-1,1])for(const sz of[-1,1])box(.42,.22,.42,brass,sx*(OW/2-.15),.04,sz*(OD/2-.15),p);
+}
+const base=new THREE.Group();S.add(base);shell(base,1,lining);
+for(const sx of[-1,1])box(.6,.45,.08,brass,sx*3.2,.55,OD/2+.04,base);
+const handle=new THREE.Mesh(new THREE.TorusGeometry(.75,.13,14,32,Math.PI),M("#4a2414",.5));handle.rotation.x=Math.PI/2;handle.position.set(0,.55,OD/2+.02);handle.castShadow=true;base.add(handle);
+const lid=new THREE.Group();lid.position.set(0,1,-OD/2);base.add(lid);
+const lidIn=new THREE.Group();lidIn.position.z=-OD/2;lid.add(lidIn);shell(lidIn,.6,lining);
+const card=new THREE.Mesh(new THREE.PlaneGeometry(OW-1.3,OD-1.3),new THREE.MeshStandardMaterial({roughness:.85,map:tex(1600,880,(x,W,H)=>{
+  x.fillStyle="#26306a";x.fillRect(0,0,W,H);x.globalAlpha=.07;x.strokeStyle="#f3e7d2";x.lineWidth=2;for(let i=-H;i<W;i+=14){x.beginPath();x.moveTo(i,0);x.lineTo(i+H,H);x.stroke()}x.globalAlpha=1;
+  x.strokeStyle="#e9d6b0";x.lineWidth=6;x.setLineDash([22,14]);x.strokeRect(36,36,W-72,H-72);x.setLineDash([]);
+  x.textAlign="center";x.textBaseline="middle";x.fillStyle="#f2c230";x.font=`54px ${FONT.serif}`;x.fillText("FAB CLASS · WEEK 01 — 15",W/2,H*.17);
+  x.font=`240px ${FONT.script}`;x.fillStyle="#d63a2f";x.fillText("Yura's",W/2+10,H*.42+10);x.fillStyle="#f3e7d2";x.fillText("Yura's",W/2,H*.42);
+  x.font=`104px ${FONT.serif}`;x.fillText("Fab Class",W/2,H*.68);
+  x.font=`44px ${FONT.kr}`;x.fillStyle="#f2c230";x.fillText("한 주에 하나씩, 배우고 만든 것들",W/2,H*.84);
+})}));
+card.rotation.x=-Math.PI/2;card.position.y=.03;card.userData.pid="w01";lidIn.add(card);
+const OPEN=1.22;let lidA=reduce?OPEN:Math.PI-.02;lid.rotation.x=lidA;
+
+/* packages */
+const lifts=[];
+for(const it of ITEMS){const g=it.kind==="jar"?makeJar(it):makeBar(it);g.position.set(it.pos[0],0,it.pos[1]);g.rotation.y=it.rot||0;g.userData={id:it.id,ry:it.rot||0,lift:0,by:0};g.traverse(o=>{o.userData.pid=it.id});base.add(g);lifts.push(g)}
+/* week 15 luggage tag */
+{const F=ALL.find(i=>i.id==="w15"),g=new THREE.Group();
+ const m=new THREE.Mesh(new THREE.BoxGeometry(1.25,.05,1.7),[M(F.bg),M(F.bg),new THREE.MeshStandardMaterial({roughness:.6,map:tex(250,340,(x,W,H)=>{
+  x.fillStyle=F.bg;x.fillRect(0,0,W,H);x.strokeStyle=F.ink;x.lineWidth=4;x.strokeRect(12,12,W-24,H-24);
+  x.fillStyle="#f6e7cf";x.beginPath();x.arc(W/2,40,13,0,7);x.fill();x.strokeStyle="#c9a046";x.lineWidth=4;x.stroke();
+  x.fillStyle=F.ink;x.textAlign="center";x.textBaseline="middle";x.font=`26px ${FONT.serif}`;x.fillText("WEEK 15",W/2,96);
+  word(x,F,W/2,H*.53,W*.8,74);x.fillStyle=F.acc;x.fillRect(12,H*.74,W-24,46);x.fillStyle="#22306e";x.font=`26px ${FONT.kr}`;x.fillText("최종 발표",W/2,H*.74+24);
+ })}),M(F.bg),M(F.bg),M(F.bg)]);
+ m.castShadow=true;m.position.y=.025;g.add(m);g.position.set(1.7,-.13,OD/2+1.35);g.rotation.y=-.35;g.userData={id:"w15",ry:-.35,lift:0,by:-.13};g.traverse(o=>{o.userData.pid="w15"});S.add(g);lifts.push(g);
+ const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(.45,.55,OD/2+.62),new THREE.Vector3(1,.2,OD/2+.9),new THREE.Vector3(1.55,-.06,OD/2+.7)]);
+ S.add(new THREE.Mesh(new THREE.TubeGeometry(curve,24,.025,6),M("#e9d6b0",.8)))}
+const hits=[...lifts,card];
+
+/* camera fit */
+const T=new THREE.Vector3(0,2.1,-.6),dir=new THREE.Vector3(0,.74,.67).normalize();let dist=22;
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);cam.aspect=w/h;dist=22.5*Math.max(1,1.45/cam.aspect)*(cam.aspect<.8?.86:1);cam.updateProjectionMatrix()}
+const ro=new ResizeObserver(resize);ro.observe(stage);resize();
+
+/* interaction */
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(9,9),par={x:0,y:0};let hover=null,active=location.hash.slice(1)||null,down=null;
+const byId=id=>ALL.find(i=>i.id===id);
+function pick(e){const b=cv.getBoundingClientRect();ptr.set((e.clientX-b.left)/b.width*2-1,-(e.clientY-b.top)/b.height*2+1);ray.setFromCamera(ptr,cam);const h=ray.intersectObjects(hits,true)[0];return h?h.object.userData.pid:null}
+cv.addEventListener("pointermove",e=>{
+  const b=cv.getBoundingClientRect();par.x=(e.clientX-b.left)/b.width-.5;par.y=(e.clientY-b.top)/b.height-.5;
+  if(e.pointerType!=="mouse")return;
+  hover=pick(e);cv.style.cursor=hover?"pointer":"default";
+  if(hover){const it=byId(hover);tip.textContent="";const bb=document.createElement("b");bb.textContent=it.kicker.split(" ·")[0];tip.append(bb,document.createTextNode(it.title));tip.style.left=e.clientX+"px";tip.style.top=e.clientY+"px";tip.style.opacity=1}else tip.style.opacity=0;
+});
+cv.addEventListener("pointerleave",()=>{hover=null;tip.style.opacity=0;par.x=par.y=0});
+cv.addEventListener("pointerdown",e=>{down=[e.clientX,e.clientY]});
+cv.addEventListener("pointerup",e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const id=pick(e);if(id){tip.style.opacity=0;window.openItem(id)}});
+addEventListener("case:active",e=>{active=e.detail});
+
+/* loop */
+const clock=new THREE.Clock(),cp=new THREE.Vector3();let first=true;
+function frame(){
+  const dt=Math.min(clock.getDelta(),.05),el=clock.elapsedTime;
+  if(lidA>OPEN){lidA=Math.max(OPEN,lidA-dt*1.6*(.25+(lidA-OPEN)));lid.rotation.x=lidA}
+  for(const g of lifts){const on=g.userData.id===hover||g.userData.id===active;g.userData.lift+=((on?.5:0)-g.userData.lift)*Math.min(1,dt*9);const l=g.userData.lift;g.position.y=g.userData.by+l;g.rotation.x=-l*.35;g.rotation.y=g.userData.ry+(on&&!reduce?Math.sin(el*2)*.05:0)}
+  const px=reduce?0:par.x,py=reduce?0:par.y;
+  cp.copy(dir).multiplyScalar(dist).add(T);cp.x+=px*2.2;cp.y-=py*1.2;cam.position.lerp(cp,first?1:Math.min(1,dt*4));cam.lookAt(T);
+  R.render(S,cam);
+  if(first){first=false;window.__caseReady=true;document.getElementById("load").style.opacity=0}
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
